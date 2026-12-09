@@ -23,12 +23,12 @@ jobs:
         with:
           bun-version: 1.2.2 # Error: 1.2.3 breaks course-sdk as of 2025-02-27
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           repository: "codecrafters-io/course-sdk"
           ref: ${{inputs.sdkRef}}
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           path: courses/${{github.event.repository.name}}
 
@@ -71,12 +71,12 @@ jobs:
         with:
           bun-version: 1.2.2 # Error: 1.2.3 breaks course-sdk as of 2025-02-27
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           repository: "codecrafters-io/course-sdk"
           ref: ${{inputs.sdkRef}}
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           path: courses/${{github.event.repository.name}}
 
@@ -87,76 +87,14 @@ jobs:
         run: course-sdk lint
         working-directory: courses/${{github.event.repository.name}}
 
-  identify_language_slugs:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    outputs:
-      language_slugs: ${{ steps.generate-language-slugs.outputs.language_slugs }}
-
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Generate Language Slugs
-        id: generate-language-slugs
-        run: |-
-          LANGUAGE_SLUGS=$(ls solutions | jq -Rnc '[inputs]')
-          echo ::set-output name=language_slugs::${LANGUAGE_SLUGS}
-
   test:
-    runs-on: ubuntu-latest
-
-    # Avoid leaking secrets to forked PRs
-    if: github.event.pull_request.head.repo.fork == false
-
-    permissions:
-      contents: read
-
-    timeout-minutes: 20
-
-    needs:
-      - identify_language_slugs
-
-    strategy:
-      matrix:
-        language: ${{ fromJSON(needs.identify_language_slugs.outputs.language_slugs) }}
-
-    steps:
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.2.2 # Error: 1.2.3 breaks course-sdk as of 2025-02-27
-
-      - uses: actions/checkout@v3
-        with:
-          repository: "codecrafters-io/course-sdk"
-          ref: ${{inputs.sdkRef}}
-
-      - run: bun install
-      - run: make install
-
-      - uses: actions/checkout@v3
-        with:
-          path: courses/${{github.event.repository.name}}
-
-      - run: "echo ::remove-matcher owner=go::" # Messes with our output
-
-      # - uses: depot/setup-action@v1
-      # - uses: depot/build-push-action@v1
-      #   with:
-      #     project: tsp80qbtxw
-      #     context: .
-      #     load: true
-      #     tags: tester:depot
-
-      - run: git config --global user.email "hello@codecrafters.io"
-      - run: git config --global user.name "codecrafters-bot"
-
-      - run: course-sdk test ${{matrix.language}}
-        working-directory: courses/${{github.event.repository.name}}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Figure out a way to allow course-specific environment variables
-          CODECRAFTERS_SECRET_OPENROUTER_API_KEY: ${{ secrets.CODECRAFTERS_SECRET_OPENROUTER_API_KEY }}
+    # Forked PRs must not receive the model API key.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+    uses: ./.github/workflows/test-course-runtime.yml
+    with:
+      courseRepo: ${{ github.repository }}
+      sdkRef: ${{ inputs.sdkRef }}
+    secrets: inherit
 
   validate-schemas:
     runs-on: ubuntu-latest
@@ -167,12 +105,12 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           repository: "codecrafters-io/course-sdk"
           ref: ${{inputs.sdkRef}}
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           path: courses/${{github.event.repository.name}}
 
@@ -191,12 +129,12 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           repository: "codecrafters-io/course-sdk"
           ref: ${{inputs.sdkRef}}
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           path: courses/${{github.event.repository.name}}
 

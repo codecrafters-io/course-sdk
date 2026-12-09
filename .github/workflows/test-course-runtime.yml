@@ -1,0 +1,74 @@
+name: Test Course Runtime
+
+on:
+  workflow_call:
+    inputs:
+      courseRepo:
+        required: true
+        type: string
+      sdkRef:
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  identify_languages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      languages: ${{ steps.languages.outputs.languages }}
+      course_sha: ${{ steps.languages.outputs.course_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.courseRepo }}
+          persist-credentials: false
+      - name: Find every starter language
+        id: languages
+        shell: bash
+        run: |
+          set -euo pipefail
+          languages=$(find starter_templates -mindepth 1 -maxdepth 1 -type d ! -name all -printf '%f\n' | sort | jq -Rsc 'split("\n") | map(select(length > 0))')
+          jq -e 'length > 0' <<< "$languages"
+          echo "languages=$languages" >> "$GITHUB_OUTPUT"
+          echo "course_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: identify_languages
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.identify_languages.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: codecrafters-io/course-sdk
+          ref: ${{ inputs.sdkRef }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.2
+      - run: bun install
+      - name: Build the SDK
+        run: bun build ./cli.ts --compile --outfile="$RUNNER_TEMP/course-sdk"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.courseRepo }}
+          ref: ${{ needs.identify_languages.outputs.course_sha }}
+          path: course
+          persist-credentials: false
+      - run: git config --global user.email "hello@codecrafters.io"
+      - run: git config --global user.name "codecrafters-bot"
+      - run: "echo ::remove-matcher owner=go::"
+      - name: Test fresh builds, starter code and solutions
+        working-directory: course
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODECRAFTERS_SECRET_OPENROUTER_API_KEY: ${{ secrets.CODECRAFTERS_SECRET_OPENROUTER_API_KEY }}
+        run: '"$RUNNER_TEMP/course-sdk" test "$LANGUAGE"'

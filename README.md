@@ -58,3 +58,25 @@ COURSE_SDK_LANGUAGE_TEMPLATES_REPO=../language-templates course-sdk upgrade-lang
 
 Use it when developing templates, or to pick up a templates change that has not
 been merged yet.
+
+### CI and daily checks
+
+Course PRs use `test-course-runtime.yml` through the shared course-definition
+workflow. Each starter language gets its own job. A failure in one language
+does not cancel the others.
+
+`daily-challenge-tests.yml` runs the same runtime checks daily at 01:17 UTC and
+can also be started with **Run workflow**. It discovers public released courses
+from the courses API, including beta and early-access courses, rather than
+maintaining a separate repository list. An empty or unavailable catalog fails
+the run instead of silently skipping checks.
+
+The first Dockerfile build uses `--pull --no-cache` to fetch current base images
+and reinstall dependencies. The second build verifies the cached path. These
+checks still select only the newest buildpack version for each language.
+
+The daily workflow needs `CODECRAFTERS_SECRET_OPENROUTER_API_KEY` available to
+this repository for challenges whose tester uses the model API. It runs tests
+only; it does not publish images or update production buildpacks.
+
+Run the SDK unit checks locally with `bun test scripts lib/models lib/testers`.

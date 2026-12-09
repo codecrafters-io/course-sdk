@@ -1,0 +1,44 @@
+name: Daily challenge tests
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-challenge-tests
+  cancel-in-progress: false
+
+jobs:
+  courses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repositories: ${{ steps.courses.outputs.repositories }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.2
+      - name: Discover released courses
+        id: courses
+        run: |
+          set -euo pipefail
+          repositories=$(bun scripts/released-courses.ts)
+          echo "repositories=$repositories" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: courses
+    name: ${{ matrix.course }}
+    strategy:
+      fail-fast: false
+      matrix:
+        course: ${{ fromJSON(needs.courses.outputs.repositories) }}
+    uses: ./.github/workflows/test-course-runtime.yml
+    with:
+      courseRepo: ${{ matrix.course }}
+      sdkRef: ${{ github.sha }}
+    secrets: inherit

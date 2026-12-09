@@ -32,7 +32,7 @@ export default class DockerfileTester extends BaseTester {
     this.copiedStarterDir = await this.course.prepareRepositoryDirForLanguage(this.language);
 
     Logger.logInfo(`Building ${this.dockerfile.buildpackWithVersion} image without cache`);
-    const timeTaken = await this.assertTimeUnder(400, this.buildImage.bind(this));
+    const timeTaken = await this.assertTimeUnder(400, this.buildImage.bind(this, true));
 
     Logger.logInfo(`Took ${timeTaken} secs`);
     Logger.logInfo("");
@@ -43,8 +43,10 @@ export default class DockerfileTester extends BaseTester {
     Logger.logSuccess(`Took ${timeTakenWithCache} secs`);
   }
 
-  async buildImage() {
-    const command = `docker build -t ${this.slug} -f ${this.dockerfile.processedPath} ${this.copiedStarterDir}`;
+  async buildImage(fresh = false) {
+    const command = `docker build ${fresh ? "--pull --no-cache " : ""}-t ${this.slug} -f ${this.dockerfile.processedPath} ${
+      this.copiedStarterDir
+    }`;
     const expectedOutput = `naming to docker.io/library/${this.slug}`;
     await this.assertStderrContains(command, expectedOutput);
   }
