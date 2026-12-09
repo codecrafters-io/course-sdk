@@ -76,7 +76,9 @@ and reinstall dependencies. The second build verifies the cached path. These
 checks still select only the newest buildpack version for each language.
 
 The daily workflow needs `CODECRAFTERS_SECRET_OPENROUTER_API_KEY` available to
-this repository for challenges whose tester uses the model API. It runs tests
-only; it does not publish images or update production buildpacks.
+the calling repository for challenges whose tester uses the model API. When the
+key is empty, `test-course-runtime.yml` stops before building anything and fails
+with an error naming the missing secret. It runs tests only; it does not publish
+images or update production buildpacks.
 
 Run the SDK unit checks locally with `bun test scripts lib/models lib/testers`.
