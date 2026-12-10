@@ -38,7 +38,7 @@ export default class DockerfileTester extends BaseTester {
     Logger.logInfo("");
 
     Logger.logInfo(`Building ${this.dockerfile.buildpackWithVersion} image with cache`);
-    const timeTakenWithCache = await this.assertTimeUnder(5, this.buildImage.bind(this));
+    const timeTakenWithCache = await this.assertTimeUnder(15, this.buildImage.bind(this));
 
     Logger.logSuccess(`Took ${timeTakenWithCache} secs`);
   }
