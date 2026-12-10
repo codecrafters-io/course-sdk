@@ -21,6 +21,18 @@ jobs:
       languages: ${{ steps.languages.outputs.languages }}
       course_sha: ${{ steps.languages.outputs.course_sha }}
     steps:
+      # Only the claude-code challenge's tester calls the model API, and it
+      # panics deep inside the tester when this key is empty. Stop here instead,
+      # before a runner spends half an hour building dockerfiles and testing.
+      - name: Require the model API key for challenges whose tester uses it
+        if: contains(inputs.courseRepo, '/build-your-own-claude-code')
+        env:
+          CODECRAFTERS_SECRET_OPENROUTER_API_KEY: ${{ secrets.CODECRAFTERS_SECRET_OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$CODECRAFTERS_SECRET_OPENROUTER_API_KEY" ]; then
+            echo "::error title=Missing model API key::CODECRAFTERS_SECRET_OPENROUTER_API_KEY is empty, and the ${{ inputs.courseRepo }} tester calls the model API. Add the secret to the calling repository or grant it access at the organization level."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           repository: ${{ inputs.courseRepo }}
