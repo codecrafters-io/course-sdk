@@ -35,6 +35,9 @@ jobs:
     name: ${{ matrix.course }}
     strategy:
       fail-fast: false
+      # Each course fans out to one uncached build per language. Running every course at once
+      # gets the runners rate limited by package registries such as Maven Central (HTTP 429).
+      max-parallel: 2
       matrix:
         course: ${{ fromJSON(needs.courses.outputs.repositories) }}
     uses: ./.github/workflows/test-course-runtime.yml

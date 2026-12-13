@@ -69,7 +69,8 @@ does not cancel the others.
 can also be started with **Run workflow**. It discovers public released courses
 from the courses API, including beta and early-access courses, rather than
 maintaining a separate repository list. An empty or unavailable catalog fails
-the run instead of silently skipping checks.
+the run instead of silently skipping checks. Only two courses run at a time, so
+the uncached builds do not flood package registries and get rate limited.
 
 The first Dockerfile build uses `--pull --no-cache` to fetch current base images
 and reinstall dependencies. The second build verifies the cached path. These
