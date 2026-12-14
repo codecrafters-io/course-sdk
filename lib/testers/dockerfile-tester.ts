@@ -1,5 +1,5 @@
 import Logger from "../logger";
-import BaseTester from "./base-tester";
+import BaseTester, { TestFailedError } from "./base-tester";
 import child_process from "child_process";
 import Course from "../models/course";
 import Language from "../models/language";
@@ -14,6 +14,7 @@ export default class DockerfileTester extends BaseTester {
   course: Course;
   dockerfile: Dockerfile;
   copiedStarterDir: string | undefined;
+  rateLimitRetryDelaySeconds = 60;
 
   constructor(course: Course, dockerfile: Dockerfile) {
     super();
@@ -32,7 +33,18 @@ export default class DockerfileTester extends BaseTester {
     this.copiedStarterDir = await this.course.prepareRepositoryDirForLanguage(this.language);
 
     Logger.logInfo(`Building ${this.dockerfile.buildpackWithVersion} image without cache`);
-    const timeTaken = await this.assertTimeUnder(400, this.buildImage.bind(this, true));
+    const buildFreshImage = () => this.assertTimeUnder(400, this.buildImage.bind(this, true));
+    let timeTaken: number;
+    try {
+      timeTaken = await buildFreshImage();
+    } catch (e) {
+      // Package registries (Maven Central, Docker Hub) rate limit shared CI runners. That is not a
+      // problem with the course, so give the uncached build one more chance after a pause.
+      if (!(e instanceof TestFailedError) || !/too ?many ?requests/i.test(e.output)) throw e;
+      Logger.logInfo(`A registry rate limited the build; retrying in ${this.rateLimitRetryDelaySeconds} secs`);
+      await new Promise((resolve) => setTimeout(resolve, this.rateLimitRetryDelaySeconds * 1000));
+      timeTaken = await buildFreshImage();
+    }
 
     Logger.logInfo(`Took ${timeTaken} secs`);
     Logger.logInfo("");
