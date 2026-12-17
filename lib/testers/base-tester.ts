@@ -3,13 +3,9 @@ import Logger from "../logger";
 import MemoryWritableStream from "../memory-writable-stream";
 import PrefixedWritableStream from "../prefixed-writable-stream";
 
-export class TestFailedError extends Error {
-  // What the failing command printed, when the failure came from one.
-  output: string;
-
-  constructor(output = "") {
+class TestFailedError extends Error {
+  constructor() {
     super("Test failed");
-    this.output = output;
   }
 }
 export default class BaseTester {
@@ -49,7 +45,7 @@ export default class BaseTester {
         console.log("");
         if (exitCode !== expectedExitCode) {
           Logger.logError(`Process exited with code ${exitCode} (expected: ${expectedExitCode})`);
-          reject(new TestFailedError(stdoutCaptured.getBuffer().toString() + stderrCaptured.getBuffer().toString()));
+          reject(new TestFailedError());
         } else if (!stderrCaptured.getBuffer().toString().includes(expectedStderr)) {
           Logger.logError(`Expected '${expectedStderr}' to be present.`);
           reject(new TestFailedError());
