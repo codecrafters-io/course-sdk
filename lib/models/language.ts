@@ -10,6 +10,7 @@ export default class Language {
   static all() {
     return [
       new Language("ada", "Ada"),
+      new Language("blood", "Blood"),
       new Language("c", "C"),
       new Language("cpp", "C++"),
       new Language("clojure", "Clojure"),
@@ -59,6 +60,7 @@ export default class Language {
   get codeFileExtension(): string {
     const extensions: { [key: string]: string } = {
       ada: "adb",
+      blood: "blood",
       c: "c",
       clojure: "clj",
       cpp: "cpp",
