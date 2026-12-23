@@ -5,6 +5,7 @@ export default class Uncommenter {
 
   private static REGEX_PATTERNS: { [key: string]: RegExp } = {
     ada: Uncommenter.DOUBLE_HYPHENS,
+    blood: Uncommenter.DOUBLE_SLASHES,
     c: Uncommenter.DOUBLE_SLASHES,
     clojure: /(^\s*);;\s{0,1}(.*)$/,
     cpp: Uncommenter.DOUBLE_SLASHES,
