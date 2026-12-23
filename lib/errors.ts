@@ -3,6 +3,12 @@ import { FileMapping } from "./models/starter-code-definition";
 
 export class FriendlyError extends Error {}
 
+export class LanguageNotFoundError extends FriendlyError {
+  constructor(slug: string, availableSlugs: string[]) {
+    super(`Language with slug '${slug}' not found. Available slugs: ${availableSlugs.join(", ")}`);
+  }
+}
+
 export class LanguageNotSupportedError extends FriendlyError {
   constructor(language: Language) {
     super(

@@ -1,3 +1,5 @@
+import { LanguageNotFoundError } from "../errors";
+
 export default class Language {
   slug: string;
   name: string;
@@ -42,9 +44,10 @@ export default class Language {
     const language = this.all().find((language) => language.slug === slug);
 
     if (!language) {
-      throw `Language with slug '${slug}' not found. Available slugs: ${this.all()
-        .map((l) => l.slug)
-        .join(", ")}`;
+      throw new LanguageNotFoundError(
+        slug,
+        this.all().map((l) => l.slug)
+      );
     }
 
     return language;
