@@ -1,3 +1,4 @@
+import ansiColors from "ansi-colors";
 import { exit } from "process";
 import { FriendlyError } from "../lib/errors";
 
@@ -7,7 +8,8 @@ export default class BaseCommand {
       await this.doRun();
     } catch (e) {
       if (e instanceof FriendlyError) {
-        console.error(e.message);
+        console.error("");
+        console.error(ansiColors.red(e.message));
         exit(1);
       } else {
         throw e;
